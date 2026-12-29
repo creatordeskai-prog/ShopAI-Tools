@@ -81,3 +81,15 @@ fs.writeFileSync(path.join(out,'llms.txt'),`# ${config.siteName}\n\n${config.sit
 fs.writeFileSync(path.join(out,'search.js'),`const input=document.querySelector('#tool-search');const cards=[...document.querySelectorAll('#tool-grid .tool-card')];const count=document.querySelector('#search-count');const empty=document.querySelector('#no-results');input?.addEventListener('input',()=>{const query=input.value.trim().toLowerCase();let shown=0;for(const card of cards){const match=card.dataset.search.includes(query);card.hidden=!match;if(match)shown++}count.textContent=query?\`Showing \${shown} of \${cards.length} tools\`:\`Showing all \${cards.length} tools\`;empty.hidden=shown!==0});\n`);
 fs.writeFileSync(path.join(out,'submit.js'),`document.querySelector('#submit-form')?.addEventListener('submit',event=>{event.preventDefault();const form=event.currentTarget;if(!form.reportValidity())return;const values=new FormData(form);const body=[...values.entries()].map(([key,value])=>\`\${key.replaceAll('_',' ')}: \${value}\`).join('\\n');window.location.href=\`mailto:\${encodeURIComponent(form.dataset.mailto)}?subject=\${encodeURIComponent('Tool submission: '+values.get('tool_name'))}&body=\${encodeURIComponent(body)}\`});\n`);
 console.log(`Built ${routes.length} pages for ${tools.length} tools in ${out}/`);
+
+// Migration: retain every previously generated public HTML route and replace its content with a static redirect.
+// This works on Render static hosting without changing service settings.
+const consolidated = 'https://madebuyable.com/ai-tools-for-online-stores/';
+const moved = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Tools for Online Stores | MadeBuyable</title><meta http-equiv="refresh" content="0; url='+consolidated+'"><link rel="canonical" href="'+consolidated+'"></head><body><main><h1>The tool directory has moved</h1><p><a href="'+consolidated+'">Continue to AI Tools for Online Stores on MadeBuyable</a>.</p></main></body></html>\n';
+for (const route of routes) fs.writeFileSync(path.join(out,route,'index.html'), moved);
+// No legacy URLs are advertised as canonical pages.
+fs.rmSync(path.join(out,'sitemap.xml'));
+fs.writeFileSync(path.join(out,'robots.txt'), 'User-agent: *\nAllow: /\n');
+fs.writeFileSync(path.join(out,'llms.txt'), '# Directory moved\n\nThe maintained directory is now at '+consolidated+'\n');
+for (const file of ['styles.css','search.js','submit.js']) fs.rmSync(path.join(out,file));
+console.log('Generated '+routes.length+' HTML redirect pages to '+consolidated);
